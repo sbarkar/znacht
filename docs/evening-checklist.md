@@ -75,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/sbarkar/znacht/main/deploy/lxc/crea
 
 That installs the engine as a systemd service (uv-managed Python 3.12, no Docker) and prints the one-liner that pipes `deploy/lxc/bundle.sh` from this workstation through ssh into the LXC: env, household, Cookidoo token, Migros session and the SQLite history move over, nothing stays on disk in between. Then Reconfigure the HA integration to the LXC's URL, stop the workstation engine and close port 8787 in firewalld. Caddy is optional while HA is on plain HTTP.
 
-- **Done 2026-10-24, late evening**: LXC 102 `znacht` at 192.168.4.80 runs the engine with all runs and the household migrated; HA reconfigured to it and the sidebar panel opens; the workstation engine is stopped and its firewall port closed. Two host quirks cost a retry each: a `pct` guard that limits the MCP to a pool (new container had to be added), and `pct exec` shells without `/usr/local/bin` on PATH (install.sh now uses absolute paths and `RESUME=1` picks up after an interrupted run).
+- **Done 2026-10-24, late evening**: the `znacht` LXC runs the engine with all runs and the household migrated; HA reconfigured to it and the sidebar panel opens; the workstation engine is stopped and its firewall port closed. Two host quirks cost a retry each: a `pct` guard that limits the MCP to a pool (new container had to be added), and `pct exec` shells without `/usr/local/bin` on PATH (install.sh now uses absolute paths and `RESUME=1` picks up after an interrupted run).
 
 ## Known gaps to capture tonight
 
@@ -89,7 +89,7 @@ That installs the engine as a systemd service (uv-managed Python 3.12, no Docker
 - **Free text on Migros lists does not work through the items API**: `PUT /shopping-list/public/v3/items` answers `400 items.invalid_id` for type `FREE_TEXT`. Products and free text are now sent separately so the products always land; free-text lines are listed on the Brief for you to add in the app. Capturing the app's free-text request is the next reverse-engineering item.
 - Migros answered per item after the write: `AVAILABLE`, `UNAVAILABLE`, `UNAVAILABLE_FOR_WAREHOUSE`. Run 9 (not applied) used that to move baby spinach and parsley to the store run.
 - Still to capture: the delivery-slot endpoint.
-- Not yet tested: the Home Assistant integration (the engine ran on the workstation at 192.168.1.148, HA lives on 192.168.4.x) and the LXC deployment.
+- Not yet tested: the Home Assistant integration (the engine ran on the workstation, HA lives on another subnet) and the LXC deployment.
 - Run 8 was **reverted** the same evening (the household already had a plan and a Migros order for that week): My Week got its eight entries back, both lists went back to empty. The Brief now lists what an apply would remove, and `POST /api/runs/{id}/revert` undoes an applied run.
-- Step 8 done: the HACS integration connected from HA (192.168.4.81) to the engine on the workstation; `todo.znacht_online_basket` and `todo.znacht_store_run` show run 9's lines. Sensors and the calendar exist but are not exposed to Assist by default.
+- Step 8 done: the HACS integration connected from HA to the engine on the workstation; `todo.znacht_online_basket` and `todo.znacht_store_run` show run 9's lines. Sensors and the calendar exist but are not exposed to Assist by default.
 - The **Znacht app** shipped the same night (ADR-0010): `http://<engine>:8787/app`. To get it in the HA sidebar, redownload the integration in HACS and restart HA; the panel registers itself from the configured URL and token. HA must be able to load the engine's page in an iframe: plain HTTP on the LAN works when HA is on HTTP; an HTTPS HA (Nabu Casa) needs the engine behind Caddy with HTTPS.
