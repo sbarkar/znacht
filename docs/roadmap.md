@@ -6,8 +6,8 @@ what follows is what makes Znacht something the household actually lives with.
 
 ## Where we are
 
-- The engine runs in Proxmox LXC 102 (`znacht`, 192.168.4.80, reserved in UniFi) as a systemd service
-  (`deploy/lxc/`). Home Assistant (192.168.4.81, plain HTTP) is connected and shows the app in its sidebar.
+- The engine runs in a Proxmox LXC (`znacht`, static address) as a systemd service (`deploy/lxc/`).
+  Home Assistant (plain HTTP on the LAN) is connected and shows the app in its sidebar.
 - Live adapters: Cookidoo (recipes, My Week), Migros (products, two lists, learned availability), Claude
   (planner and product matcher). Twelve runs in the database; run 12 (week of 2 Nov) awaits approval.
 - Proven end to end: plan, Brief, apply to My Week and both lists, revert, swaps and locks in the app.
@@ -21,13 +21,13 @@ what follows is what makes Znacht something the household actually lives with.
 2. Non-obvious decisions get an ADR in `docs/decisions/` (next number: 0014).
 3. Before any commit: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q`
    and `make test-ha` when `custom_components/` changed.
-4. Deploy is Sergej's command (needs his ssh to the Proxmox host):
-   `ssh -t root@192.168.4.10 'pct exec 102 -- /opt/znacht/deploy/lxc/install.sh'`
+4. Deploy is the maintainer's command (needs ssh to the Proxmox host):
+   `ssh -t root@<proxmox-host> 'pct exec <vmid> -- /opt/znacht/deploy/lxc/install.sh'`
    then a HACS redownload and HA restart if the integration changed.
-5. Writes to Cookidoo or Migros only on Sergej's explicit go, after he has seen the view.
+5. Writes to Cookidoo or Migros only on the maintainer's explicit go, after they have seen the view.
 6. When done: tick it here, move anything learned into the relevant ADR or README.
 
-## Decisions Sergej still owns
+## Decisions the maintainer still owns
 
 - Timeline horizon for the Week screen (default proposed: today + 13 days).
 - Whether voice may *apply* a plan or only propose, swap and read (proposal: never apply by voice).
@@ -83,7 +83,7 @@ invisible, and "groceries" is a per-run basket, not a per-day answer.
 `static/app.js` (Week → Timeline component; keep the swap sheet), `static/app.css`, `tests/engine/`,
 `custom_components/znacht/sensor.py`, ADR-0011 for "My Week is the truth, runs are proposals".
 
-**Done when** Sergej opens the app and can say within five seconds what is for dinner for the next seven
+**Done when** the maintainer opens the app and can say within five seconds what is for dinner for the next seven
 days, which days are blank, and whether the food for each day is ordered, listed or missing.
 
 **Size** L: engine half a day, app one day, HA sensor an hour. **Depends on** nothing; item 3 upgrades it.
@@ -100,9 +100,9 @@ HA service `znacht.plan_week` growing `from`/`to`. **Size** M. **Depends on** 1 
 Read placed orders and their delivery slots so "ordered" and "arriving Monday 19:00" are facts rather than
 list membership. Add an optional `orders()` to the `GroceryStore` port (ADR-0008 style: optional, probed
 with `hasattr`), implement it in `znacht-migros`, record a scrubbed read-only cassette. This is also where
-the still-missing delivery-slot endpoint gets captured: Sergej opens migros.ch checkout with the network
+the still-missing delivery-slot endpoint gets captured: the maintainer opens migros.ch checkout with the network
 tab open, picks a slot, and pastes request path and response shape (no cookies) into an issue. The
-household `slot_templates` stay as fallback. **Size** M, needs Sergej for the capture. **Depends on** nothing.
+household `slot_templates` stay as fallback. **Size** M, needs the maintainer for the capture. **Depends on** nothing.
 
 Since ADR-0014 the engine keeps an `orders` table (run, dates covered, time, `source`) that the household fills
 with "I placed the order" in Groceries or `znacht.mark_ordered`, and ordered days are locked against edits. An
@@ -130,7 +130,7 @@ run" and the item shows in the app. **Size** M + M. **Depends on** 1 for the "wh
 
 ### 5. Notifications from the engine
 
-Set `ZNACHT_HA_URL`, `ZNACHT_HA_TOKEN` (long-lived token from Sergej) and `ZNACHT_HA_NOTIFY` in
+Set `ZNACHT_HA_URL`, `ZNACHT_HA_TOKEN` (long-lived token from the maintainer) and `ZNACHT_HA_NOTIFY` in
 `/etc/znacht/env`; the code exists (`ha.py`). Events: proposal ready (with Brief link), approval applied,
 delivery tomorrow, "three empty days ahead" (from item 1). Actionable buttons: Approve, Open. **Size** S.
 
@@ -138,8 +138,8 @@ delivery tomorrow, "three empty days ahead" (from item 1). Actionable buttons: A
 
 ### 6. HTTPS in front of the LXC
 
-Caddy LXC 109 (192.168.4.2) gets `deploy/caddy/Caddyfile.snippet` with the znacht address and a hostname
-Sergej chooses; `ZNACHT_PUBLIC_URL` and the HA integration move to the HTTPS URL. Needed for phone links
+The Caddy LXC gets `deploy/caddy/Caddyfile.snippet` with the znacht address and a hostname
+the maintainer chooses; `ZNACHT_PUBLIC_URL` and the HA integration move to the HTTPS URL. Needed for phone links
 off the LAN and for a Nabu Casa HA, whose sidebar iframe refuses plain HTTP. **Size** S.
 
 ### 7. Migros free text that sticks
@@ -176,12 +176,12 @@ in CI (`addon/`), and cutting the first release. **Size** S.
 
 Journal access for sessions: the Proxmox MCP exec allowlist only permits `hostname -I` and
 `systemctl is-active`; adding `journalctl -u znacht -n 200` and `systemctl status` lets a session read
-engine logs without Sergej. A monthly `uv lock --upgrade` check in CI. A note in `deploy/lxc/README.md`
+engine logs without the maintainer. A monthly `uv lock --upgrade` check in CI. A note in `deploy/lxc/README.md`
 on restoring from a Proxmox backup. **Size** S, mostly outside the repo.
 
 ### 12. Planner quality
 
-Prompt and matcher evaluation set from the recorded runs (which products were right, which swaps Sergej
+Prompt and matcher evaluation set from the recorded runs (which products were right, which swaps the household
 rejected); seasonal search terms for Migros; toddler-portion logic in needs explosion. **Size** M, ongoing.
 
 ---

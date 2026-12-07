@@ -55,7 +55,7 @@ not a per-day answer.
    horizon with nothing in My Week (`empty` plus `proposed`, both listed as attributes with the
    week summaries); the calendar carries manual dinners with their source and marks proposals.
 6. **Horizon.** Default today plus 13 days (`days=14`), a query parameter on the API and a constant
-   in the app until Sergej decides otherwise.
+   in the app until the maintainer decides otherwise.
 
 ## Consequences
 - The app's Week screen is a timeline grouped by ISO week with a summary line per week; the
